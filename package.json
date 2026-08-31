@@ -1,0 +1,32 @@
+{
+  "name": "swapit",
+  "version": "1.0.0",
+  "description": "Find and replace a token in a folder. The receipt is the proof.",
+  "license": "MIT",
+  "author": "Justichuu",
+  "homepage": "https://chuumind.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Justichuu/swapit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Justichuu/swapit/issues"
+  },
+  "bin": {
+    "swapit": "./swapit.js"
+  },
+  "scripts": {
+    "test": "node swapit.js --check",
+    "swapit": "node swapit.js"
+  },
+  "keywords": [
+    "find-replace",
+    "cli",
+    "local-first",
+    "happyware",
+    "chuumind"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}
