@@ -1,0 +1,9 @@
+note SwapIt proof: multi-match token replacement byte-length delta and inverse swap restoration
+step token_delta is new_len minus old_len
+step total_delta is hits times token_delta
+step size_after is size_before plus total_delta
+step reverse_delta is old_len minus new_len
+step reverse_total is hits times reverse_delta
+step size_restored is size_after plus reverse_total
+claim size_restored same as size_before
+note [W] SwapIt proves replacing hits occurrences of old_len with new_len and swapping back restores size_before exactly, with 1 claim settled true and 0 failed.
