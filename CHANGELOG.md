@@ -9,16 +9,12 @@ Not checked says what was not, and the one thing that would settle it.
 
 ## [Unreleased]
 
-### Added
-
 ### Changed
 
-### Deprecated
-
-### Removed
-
-### Fixed
-
-### Security
+- 2026-12-14 [R] README: the receipt line now says where the receipt is written (`--out`), that `ok` is true whenever the run finishes, and to read `counts` and `skipped`. Checked against `swapit.js`, `run()`.
+- 2026-12-14 [R] README: the test line no longer says "One check"; it says what `--check` runs and names the separate `PROOF.idm` test.
+- 2026-12-14 [R] README: added who it is for, the Node.js 18 requirement, and the limits (symbolic links, non-UTF-8 files, blocked renames, in-place edits, `--root` default, flag values, absolute root in the receipt), each read from `swapit.js`.
 
 ### Not checked
+
+- 2026-12-14 [R] No command was run in this pass, so `node swapit.js --check` and the README example have no fresh output here. Running them once settles it.
