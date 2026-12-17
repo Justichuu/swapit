@@ -95,7 +95,12 @@ function applyRenames(rows, root, outFile, renamed, skipped) {
       skipped.push({ path: rel(root, row.from), why: `rename blocked, exists ${rel(root, row.to)}` });
       continue;
     }
-    fs.renameSync(row.from, row.to);
+    try {
+      fs.renameSync(row.from, row.to);
+    } catch (err) {
+      skipped.push({ path: rel(root, row.from), why: `rename failed, ${err.code || err.message}` });
+      continue;
+    }
     renamed.push({ from: rel(root, row.from), to: rel(root, row.to) });
   }
 }
@@ -135,7 +140,12 @@ function run(input) {
     }
     const { text, count } = countSwap(buf.toString('utf8'), from, to);
     if (!count) continue;
-    fs.writeFileSync(file, text);
+    try {
+      fs.writeFileSync(file, text);
+    } catch (err) {
+      skipped.push({ path: rel(root, file), why: `write failed, ${err.code || err.message}` });
+      continue;
+    }
     hits += count;
     replaced.push({ path: rel(root, file), count });
   }

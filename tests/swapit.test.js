@@ -79,3 +79,18 @@ test('run refuses bad input', (t) => {
   assert.throws(() => swap(dir, 'x', 'x'), /same/);
   assert.throws(() => swap(path.join(dir, 'missing'), 'x', 'y'), /not a folder/);
 });
+
+test('a failed write is listed and the receipt is still written', (t) => {
+  const dir = tmp(t);
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'OLD');
+  fs.writeFileSync(path.join(dir, 'z.txt'), 'OLD');
+  const real = fs.writeFileSync;
+  t.mock.method(fs, 'writeFileSync', (file, ...rest) => {
+    if (String(file).endsWith('z.txt')) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    return real(file, ...rest);
+  });
+  const r = swap(dir, 'OLD', 'NEW');
+  assert.equal(r.counts.hits, 1);
+  assert.deepEqual(r.skipped, [{ path: 'z.txt', why: 'write failed, EACCES' }]);
+  assert.ok(fs.existsSync(path.join(dir, 'swapit-receipt.json')));
+});
