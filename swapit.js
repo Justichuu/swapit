@@ -88,10 +88,18 @@ function planRenames(paths, from, to) {
     .sort((a, b) => b.from.length - a.from.length);
 }
 
+// True when both names open the same file: a case-only rename on a
+// case-insensitive disk (Windows, macOS). Then the rename is safe.
+function sameFile(a, b) {
+  const x = fs.lstatSync(a, { bigint: true });
+  const y = fs.lstatSync(b, { bigint: true });
+  return x.ino === y.ino && x.dev === y.dev;
+}
+
 function applyRenames(rows, root, outFile, renamed, skipped) {
   for (const row of rows) {
     if (outFile && path.resolve(row.from) === outFile) continue;
-    if (fs.existsSync(row.to)) {
+    if (fs.existsSync(row.to) && !sameFile(row.from, row.to)) {
       skipped.push({ path: rel(root, row.from), why: `rename blocked, exists ${rel(root, row.to)}` });
       continue;
     }

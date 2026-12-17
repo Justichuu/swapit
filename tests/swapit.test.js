@@ -94,3 +94,11 @@ test('a failed write is listed and the receipt is still written', (t) => {
   assert.deepEqual(r.skipped, [{ path: 'z.txt', why: 'write failed, EACCES' }]);
   assert.ok(fs.existsSync(path.join(dir, 'swapit-receipt.json')));
 });
+
+test('a case-only rename goes through, also on case-insensitive disks', (t) => {
+  const dir = tmp(t);
+  fs.writeFileSync(path.join(dir, 'Readme.md'), 'x');
+  const r = swap(dir, 'Readme', 'README');
+  assert.deepEqual(r.skipped, []);
+  assert.ok(fs.readdirSync(dir).includes('README.md'));
+});
