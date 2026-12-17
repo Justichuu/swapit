@@ -16,7 +16,7 @@
     "swapit": "./swapit.js"
   },
   "scripts": {
-    "test": "node swapit.js --check",
+    "test": "node swapit.js --check && node --test",
     "swapit": "node swapit.js"
   },
   "keywords": [
