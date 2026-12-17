@@ -54,11 +54,12 @@ function isText(buf) {
   return Buffer.from(buf.toString('utf8'), 'utf8').equals(buf);
 }
 
-function walk(dir, files, dirs) {
+function walk(dir, files, dirs, skip) {
   let entries;
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch {
+  } catch (err) {
+    skip(dir, `folder not read, ${err.code || err.message}`);
     return;
   }
   for (const e of entries) {
@@ -73,7 +74,7 @@ function walk(dir, files, dirs) {
     if (st.isSymbolicLink()) continue;
     if (st.isDirectory()) {
       dirs.push(p);
-      walk(p, files, dirs);
+      walk(p, files, dirs, skip);
     } else if (st.isFile()) files.push(p);
   }
 }
@@ -88,14 +89,27 @@ function planRenames(paths, from, to) {
     .sort((a, b) => b.from.length - a.from.length);
 }
 
+// True when both names open the same file: a case-only rename on a
+// case-insensitive disk (Windows, macOS). Then the rename is safe.
+function sameFile(a, b) {
+  const x = fs.lstatSync(a, { bigint: true });
+  const y = fs.lstatSync(b, { bigint: true });
+  return x.ino === y.ino && x.dev === y.dev;
+}
+
 function applyRenames(rows, root, outFile, renamed, skipped) {
   for (const row of rows) {
     if (outFile && path.resolve(row.from) === outFile) continue;
-    if (fs.existsSync(row.to)) {
+    if (fs.existsSync(row.to) && !sameFile(row.from, row.to)) {
       skipped.push({ path: rel(root, row.from), why: `rename blocked, exists ${rel(root, row.to)}` });
       continue;
     }
-    fs.renameSync(row.from, row.to);
+    try {
+      fs.renameSync(row.from, row.to);
+    } catch (err) {
+      skipped.push({ path: rel(root, row.from), why: `rename failed, ${err.code || err.message}` });
+      continue;
+    }
     renamed.push({ from: rel(root, row.from), to: rel(root, row.to) });
   }
 }
@@ -114,10 +128,9 @@ function run(input) {
 
   const files = [];
   const dirs = [];
-  walk(root, files, dirs);
-
   const replaced = [];
   const skipped = [];
+  walk(root, files, dirs, (p, why) => skipped.push({ path: rel(root, p), why }));
   let hits = 0;
 
   for (const file of files) {
@@ -135,7 +148,12 @@ function run(input) {
     }
     const { text, count } = countSwap(buf.toString('utf8'), from, to);
     if (!count) continue;
-    fs.writeFileSync(file, text);
+    try {
+      fs.writeFileSync(file, text);
+    } catch (err) {
+      skipped.push({ path: rel(root, file), why: `write failed, ${err.code || err.message}` });
+      continue;
+    }
     hits += count;
     replaced.push({ path: rel(root, file), count });
   }
