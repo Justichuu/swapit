@@ -102,3 +102,15 @@ test('a case-only rename goes through, also on case-insensitive disks', (t) => {
   assert.deepEqual(r.skipped, []);
   assert.ok(fs.readdirSync(dir).includes('README.md'));
 });
+
+test('a folder that cannot be read is listed, not silently dropped', (t) => {
+  const dir = tmp(t);
+  fs.mkdirSync(path.join(dir, 'locked'));
+  const real = fs.readdirSync;
+  t.mock.method(fs, 'readdirSync', (p, ...rest) => {
+    if (String(p).endsWith('locked')) throw Object.assign(new Error('denied'), { code: 'EACCES' });
+    return real(p, ...rest);
+  });
+  const r = swap(dir, 'OLD', 'NEW');
+  assert.deepEqual(r.skipped, [{ path: 'locked', why: 'folder not read, EACCES' }]);
+});

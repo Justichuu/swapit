@@ -54,11 +54,12 @@ function isText(buf) {
   return Buffer.from(buf.toString('utf8'), 'utf8').equals(buf);
 }
 
-function walk(dir, files, dirs) {
+function walk(dir, files, dirs, skip) {
   let entries;
   try {
     entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch {
+  } catch (err) {
+    skip(dir, `folder not read, ${err.code || err.message}`);
     return;
   }
   for (const e of entries) {
@@ -73,7 +74,7 @@ function walk(dir, files, dirs) {
     if (st.isSymbolicLink()) continue;
     if (st.isDirectory()) {
       dirs.push(p);
-      walk(p, files, dirs);
+      walk(p, files, dirs, skip);
     } else if (st.isFile()) files.push(p);
   }
 }
@@ -127,10 +128,9 @@ function run(input) {
 
   const files = [];
   const dirs = [];
-  walk(root, files, dirs);
-
   const replaced = [];
   const skipped = [];
+  walk(root, files, dirs, (p, why) => skipped.push({ path: rel(root, p), why }));
   let hits = 0;
 
   for (const file of files) {
